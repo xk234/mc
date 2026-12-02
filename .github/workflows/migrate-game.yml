@@ -1,0 +1,45 @@
+name: Migrate game files (chunked)
+
+on:
+  push:
+    branches:
+      - migration/game-chunked-import
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: game-migration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout destination branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Checkout source game directory only
+        uses: actions/checkout@v4
+        with:
+          repository: xclounkit234x/-.- 
+          ref: main
+          path: source
+          sparse-checkout: game
+          sparse-checkout-cone-mode: true
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Configure commit identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Import, chunk, verify, and push in batches
+        run: |
+          python3 .github/scripts/migrate_game.py --branch "${{ github.ref_name }}"
